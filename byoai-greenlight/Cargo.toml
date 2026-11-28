@@ -1,0 +1,27 @@
+[package]
+name = "byoai-greenlight"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.87"
+description = "BYOAI greenlight recorder and land gate: checks an AI review verdict, writes a byoai-chain receipt keyed to the PR head commit, and answers whether that commit may land"
+license = "Apache-2.0"
+publish = false
+
+# Own workspace: built offline from the vendored crates in ./vendor (see .cargo/config.toml),
+# separate from the byoai-chain release workspace at the repository root.
+[workspace]
+exclude = ["third_party"]
+
+[[bin]]
+name = "byoai-greenlight"
+path = "src/main.rs"
+
+[dependencies]
+byoai-chain = { path = "third_party/byoai-chain", default-features = false }
+regex = { version = "=1.13.2", default-features = false, features = ["std", "unicode-perl", "unicode-case"] }
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+strip = true
