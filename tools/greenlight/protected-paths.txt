@@ -1,0 +1,61 @@
+# byoai-greenlight path stop, read by the record job from the trusted base branch.
+# A LAND on a diff that touches any of these is recorded NO_LAND (build_or_ci_risk),
+# whatever the reviewer said: a PR may never clear its own gate or its own seal.
+# An entry ending in "/" is a directory at any depth; any other entry is that exact
+# path or a file of that name in any directory. Matching ignores case.
+
+# The gate itself: workflows, the reviewer's skill and hooks, this list, the recorder
+# (with its frozen byoai-chain copy and vendored crates), and cargo configuration, which
+# cargo reads from every parent folder when it builds the recorder.
+.github/
+.claude/
+tools/greenlight/
+byoai-greenlight/
+.cargo/
+
+# Release sealing and its trust anchors.
+byoai-release/
+MANIFEST.sha256
+RECEIPT.json
+BYOAI_RELEASE_PUBKEY
+.gitattributes
+LICENSE
+LICENSE.md
+LICENSE.txt
+LICENSE-APACHE
+LICENSE-MIT
+COPYING
+NOTICE
+
+# AI-assistant instruction files anywhere in the tree.
+CLAUDE.md
+CLAUDE.local.md
+AGENTS.md
+.cursorrules
+
+# Files claude-code-action treats as reviewer configuration (it restores them from the base
+# branch and enables project MCP servers), and submodule wiring.
+.mcp.json
+.claude.json
+.gitmodules
+.ripgreprc
+.husky/
+
+# Any symlink or submodule in a diff is also treated as protected by the recorder itself.
+
+# Dependency manifests, lock files and toolchain pins, in every ecosystem the org uses.
+Cargo.toml
+Cargo.lock
+rust-toolchain
+rust-toolchain.toml
+vendor/
+package.json
+package-lock.json
+pnpm-lock.yaml
+yarn.lock
+pyproject.toml
+requirements.txt
+uv.lock
+poetry.lock
+go.mod
+go.sum
