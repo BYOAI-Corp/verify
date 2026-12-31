@@ -226,7 +226,7 @@ function show(f, req, res) {
   else if (!SIGNED[f] && ok && res.rows > 0) { v.className = "warn"; big.textContent = "CHAIN INTACT — NOT SIGNED";
     notes.push("This file carries no signature: anyone can build a chain like this. It shows the rows fit together, not who made them. Rely on it only together with a signed seal or anchor from someone you trust.");
     if (f === "tfx" && req.anchor === null) notes.push("No anchor was given, so a missing last row cannot be detected."); }
-  else if (!SIGNED[f] && ok) { v.className = "bad"; big.textContent = "NOTHING TO CHECK — the file has no rows"; }
+  else if (!SIGNED[f] && res.rows === 0 && res.first_bad === null) { v.className = "bad"; big.textContent = "NOTHING TO CHECK — the file has no rows"; }
   else if (!SIGNED[f]) { v.className = "bad"; big.textContent = "NOT INTACT"; }
   else if (ok && !integrityOnly) { v.className = "ok"; big.textContent = "VERIFIED"; }
   else if (ok) { v.className = "warn"; big.textContent = "VERIFIED — signature and chain only"; }
