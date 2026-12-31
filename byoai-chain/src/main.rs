@@ -185,7 +185,7 @@ fn main() {
             } else {
                 println!(
                     "{} format={} rows={} head={}",
-                    if v.ok { "CHAIN_OK" } else { "CHAIN_BROKEN" },
+                    v.word(),
                     v.format,
                     v.rows,
                     v.head

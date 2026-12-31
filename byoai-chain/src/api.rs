@@ -82,6 +82,26 @@ impl Verdict {
             ("problems", Value::Array(self.problems.iter().map(|p| s(p)).collect())),
         ])
     }
+
+    /// The word for a chain verdict: CHAIN_OK, CHAIN_BROKEN, or UNCHECKED when there was no row to check.
+    pub fn word(&self) -> &'static str {
+        if self.ok {
+            "CHAIN_OK"
+        } else if self.rows == 0 && self.first_bad.is_none() {
+            "UNCHECKED"
+        } else {
+            "CHAIN_BROKEN"
+        }
+    }
+
+    /// A chain with no rows holds no evidence, so it is never ok, whatever its anchor says.
+    fn refuse_empty(mut self) -> Self {
+        if self.ok && self.rows == 0 {
+            self.ok = false;
+            self.problems.push("EMPTY: no rows, so nothing was checked".to_string());
+        }
+        self
+    }
 }
 
 fn jsonl_rows(text: &str) -> Result<Vec<Value>> {
@@ -98,7 +118,7 @@ fn jsonl_rows(text: &str) -> Result<Vec<Value>> {
 
 pub fn verify_gate_rows(rows: &[GateRow]) -> Verdict {
     let r = dialects::gate_verify(rows);
-    Verdict { ok: r.ok, format: "gate".into(), rows: r.rows, head: r.head, first_bad: if r.ok { None } else { Some(r.rows + 1) }, problems: r.problems }
+    Verdict { ok: r.ok, format: "gate".into(), rows: r.rows, head: r.head, first_bad: if r.ok { None } else { Some(r.rows + 1) }, problems: r.problems }.refuse_empty()
 }
 
 pub fn verify_verifylog(text: &str) -> Verdict {
@@ -107,7 +127,7 @@ pub fn verify_verifylog(text: &str) -> Verdict {
         Some(l) => vec![alloc::format!("line {}: chain broken", l)],
         None => vec![],
     };
-    Verdict { ok, format: "verifylog".into(), rows: n, head, first_bad: bad, problems }
+    Verdict { ok, format: "verifylog".into(), rows: n, head, first_bad: bad, problems }.refuse_empty()
 }
 
 pub fn verify_tfx(text: &str, anchor: Option<&Value>) -> Result<Verdict> {
@@ -117,12 +137,12 @@ pub fn verify_tfx(text: &str, anchor: Option<&Value>) -> Result<Verdict> {
     if let Some(i) = bad {
         problems.push(alloc::format!("CHAIN_BROKEN at row {}", i));
     }
-    Ok(Verdict { ok, format: "tfx".into(), rows: rows.len(), head, first_bad: bad, problems })
+    Ok(Verdict { ok, format: "tfx".into(), rows: rows.len(), head, first_bad: bad, problems }.refuse_empty())
 }
 
 pub fn verify_chap(entries: &[Value]) -> Verdict {
     let r = dialects::chap_verify_export(entries);
-    Verdict { ok: r.ok, format: "chap".into(), rows: r.rows, head: r.head, first_bad: None, problems: r.problems }
+    Verdict { ok: r.ok, format: "chap".into(), rows: r.rows, head: r.head, first_bad: None, problems: r.problems }.refuse_empty()
 }
 
 pub fn verify_vdecl_receipt(receipt: &Value, pubkey_hex: &str) -> Result<Verdict> {
