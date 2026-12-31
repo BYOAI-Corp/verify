@@ -34,6 +34,7 @@ use the download in steps 1 and 2 and check it as described under "Checking the 
 | **VERIFIED** | Signed receipts only (case handoffs, Verified Declaration receipts, release seals): not changed since it was signed, nothing missing, and signed by the key you entered. For a case handoff with source files, every source matched. |
 | **VERIFIED — signature and chain only** | A case handoff checked without its source files. The record is intact, but the sources themselves were not compared. |
 | **CHAIN INTACT — NOT SIGNED** | Ticket ledgers, call logs, gate logs and custody exports carry no signature. This only means their rows fit together: anyone can build a chain like this. Rely on one only together with a signed seal or anchor from someone you trust. Without its anchor, a missing last row cannot be seen. |
+| **NOTHING TO CHECK** | The file has no rows, so nothing was checked. Without an anchor, an emptied file looks the same. The command line says `UNCHECKED` and exits 1. |
 | **NOT VERIFIED** / **NOT INTACT** | At least one check failed. The reasons are listed. Do not rely on the receipt. |
 | **UNGROUNDED** (next to a file) | That source file is not the file the receipt names: it was changed or swapped. |
 | **UNCHECKED** (next to a file) | That file was not given to the checker, so it was not compared. |

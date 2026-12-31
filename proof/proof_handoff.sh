@@ -191,9 +191,17 @@ if [ -n "$OLD" ] && [ -x "$OLD" ]; then
   printf '{"z":1,"a":[1.5,1e-05,"caf\\u00e9",true,null],"m":{"y":"\\u2028","b":-0}}\n' >"$W/sample.json"
   same=1; for d in py-u8 py-ascii chap py-indent2; do cmp -s <("$OLD" canon --dialect "$d" "$W/sample.json" 2>&1) <("$C" canon --dialect "$d" "$W/sample.json" 2>&1) || same=0; done
   chk "regression: canon output identical to 0.1.0 in all four dialects" test "$same" = 1
-  python3 "$HERE/diff_existing_formats.py" "$W/diff.jsonl" 1500; nd=0; nl=0
-  while IFS= read -r q; do nl=$((nl+1)); [ "$("$OLD" call <<<"$q" 2>&1)" = "$("$C" call <<<"$q" 2>&1)" ] || nd=$((nd+1)); done <"$W/diff.jsonl"
-  chk "regression: 1,500 random requests across the five existing formats and junk give byte-identical responses to 0.1.0" bash -c '[ "$1" = 1500 ] && [ "$2" = 0 ]' _ "$nl" "$nd"
+  python3 "$HERE/diff_existing_formats.py" "$W/diff.jsonl" 1500; nd=0; nl=0; ef=""
+  # the random requests hold empty chains for gate and tfx only: add one for each of the other two
+  printf '%s\n' '{"op":"verify","format":"verifylog","text":""}' '{"op":"verify","format":"chap","entries":[]}' >>"$W/diff.jsonl"
+  # One intended difference: 0.1.0 said ok for a chain with no rows. Now it is refused, and nothing else in the answer moves.
+  was='"ok":true,"problems":[],"rows":0}'; now='"ok":false,"problems":["EMPTY: no rows, so nothing was checked"],"rows":0}'
+  while IFS= read -r q; do
+    nl=$((nl+1)); want="$("$OLD" call <<<"$q" 2>&1)"
+    if [ "$want" != "${want%"$was"}" ]; then want="${want%"$was"}$now"; f="${want#*\"format\":\"}"; ef="$ef ${f%%\"*}"; fi
+    [ "$want" = "$("$C" call <<<"$q" 2>&1)" ] || nd=$((nd+1))
+  done <"$W/diff.jsonl"
+  chk "regression: 1,500 random requests across the five existing formats and junk give byte-identical responses to 0.1.0, except that a chain with no rows is refused (EMPTY) in all four chain formats" bash -c '[ "$1" = 1502 ] && [ "$2" = 0 ] && [ "$(tr " " "\n" <<<"$3" | sort -u | xargs)" = "chap gate tfx verifylog" ]' _ "$nl" "$nd" "$ef"
   if [ -n "$REL" ] && [ -x "$REL" ]; then
     chk "regression: the byoai-release proof stays green with 0.2.0" bash -c 'bash "$1/proof_release.sh" "$2" "$3" | tail -1 | grep -q ^RELEASE_PROOF_GREEN' _ "$HERE" "$REL" "$C"
     mkdir -p "$W/rel" && echo a >"$W/rel/a"; RP="$(cd "$W" && "$REL" keygen --out "$W/rk.hex" | sed -n 's/^PUBKEY //p')"; "$REL" seal "$W/rel" --key "$W/rk.hex" --repo x/y --release v0 >/dev/null 2>&1

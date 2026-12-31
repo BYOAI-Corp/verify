@@ -88,7 +88,9 @@ byoai-chain taint handoff.json --pubkey <hex> --revoked revoked.json
   `self-asserted`. The step model follows in-toto's materials and products; the seal is the same
   Ed25519 construction as `vdecl-seal`.
 
-The five earlier formats are unchanged and give byte-identical results to 0.1.0.
+The five earlier formats are unchanged and give byte-identical results to 0.1.0, with one exception: a chain with
+no rows (ticket ledger, call log, gate log, custody export) used to pass. It is now `UNCHECKED` and
+`verify` exits 1, because there was nothing to check.
 
 ## Build and test
 
@@ -99,6 +101,7 @@ cargo build --release -p byoai-chain --features cli
 bash proof/proof_handoff.sh target/release/byoai-chain [<byoai-chain 0.1.0>] [target/release/byoai-release]
                                                       # ends PROOF_GREEN (needs openssl, python3 cryptography)
 cargo test --release -p byoai-chain --features cli --test heap_handoff --test heap_control -- --test-threads=1
+cargo test --release -p byoai-chain --features cli --test empty_chain --test empty_chain_cli
 ```
 
 The web checker (`web/checker.template.html`, filled by `web/build_checker.sh`) is byoai-chain built
